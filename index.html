@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HubNotes</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    .hidden { display: none; }
+    .scrollbar-hide::-webkit-scrollbar { display: none; }
+    .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-gradient-to-b from-blue-50 to-white text-gray-800">
+
+  <!-- Navbar -->
+  <nav class="bg-blue-700 text-white py-4 shadow-md fixed top-0 w-full z-50">
+    <div class="max-w-6xl mx-auto flex justify-between items-center px-4">
+      <h1 class="text-2xl font-extrabold tracking-wide text-yellow-400">HubNotes</h1>
+      <div>
+        <button onclick="showHome()" class="mx-2 hover:text-yellow-400">Home</button>
+        <button onclick="showPurchase()" class="mx-2 hover:text-yellow-400">Purchase</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Home Page -->
+  <section id="home" class="max-w-6xl mx-auto pt-24 pb-16 px-4">
+    <div class="text-center mb-12">
+      <h2 class="text-4xl md:text-5xl font-bold text-blue-800 mb-4">HubNotes – Your One Stop Exam Notes Destination</h2>
+      <p class="text-lg text-gray-600">Get exam-ready with top-quality PDF notes for UPSC, NDA, BPSC, IIT and more!</p>
+    </div>
+
+    <!-- Scrollable Cards Section -->
+    <div class="relative">
+      <button id="scrollLeft" class="absolute left-0 top-1/2 transform -translate-y-1/2 bg-white p-2 rounded-full shadow hover:bg-yellow-400">◀</button>
+      <div id="notesScroll" class="flex overflow-x-auto gap-6 pb-6 scrollbar-hide scroll-smooth"></div>
+      <button id="scrollRight" class="absolute right-0 top-1/2 transform -translate-y-1/2 bg-white p-2 rounded-full shadow hover:bg-yellow-400">▶</button>
+    </div>
+  </section>
+
+  <!-- Purchase Page -->
+  <section id="purchase" class="max-w-3xl mx-auto py-16 px-4 hidden">
+    <button onclick="showHome()" class="text-blue-600 mb-6">&larr; Back</button>
+    <div class="bg-white rounded-2xl shadow p-8">
+      <img id="noteImage" src="" alt="Note Cover" class="rounded-xl mb-6 w-full">
+      <h2 id="noteTitle" class="text-3xl font-bold text-blue-800 mb-2"></h2>
+      <p id="noteDesc" class="text-gray-600 mb-4"></p>
+      <p id="notePrice" class="text-lg font-semibold text-yellow-500 mb-4"></p>
+
+      <form id="userForm" class="space-y-4" onsubmit="return handleCheckout(event)">
+        <div>
+          <label for="name" class="block font-medium text-gray-700">Full Name:</label>
+          <input id="name" name="name" type="text" placeholder="Enter your name" class="w-full py-2 px-3 border rounded-lg focus:outline-none" required>
+        </div>
+        <div>
+          <label for="email" class="block font-medium text-gray-700">Email Address:</label>
+          <input id="email" name="email" type="email" placeholder="example@gmail.com" class="w-full py-2 px-3 border rounded-lg focus:outline-none" required>
+        </div>
+        <div>
+          <label for="whatsapp" class="block font-medium text-gray-700">WhatsApp Number:</label>
+          <input id="whatsapp" name="whatsapp" type="text" placeholder="+91 9876543210" class="w-full py-2 px-3 border rounded-lg focus:outline-none" required>
+          <p class="text-sm text-gray-500 mt-1">You'll receive your purchased notes on this WhatsApp number.</p>
+        </div>
+
+        <div id="checkoutControls" class="flex gap-4 mt-6">
+          <button type="button" onclick="previewPDF()" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700">Preview Notes</button>
+          <button id="buyBtn" type="submit" class="bg-yellow-500 text-blue-900 px-6 py-2 rounded-lg font-semibold hover:bg-yellow-400">Buy Now</button>
+        </div>
+
+        <div id="checkoutStatus" class="mt-4 text-sm text-gray-600 hidden">Processing payment...</div>
+      </form>
+    </div>
+  </section>
+
+  <!-- Modals -->
+  <div id="successModal" class="fixed inset-0 bg-black bg-opacity-70 hidden items-center justify-center z-50">
+    <div class="bg-white rounded-2xl p-8 text-center">
+      <h3 id="successTitle" class="text-2xl font-bold text-green-600 mb-4">Payment Successful ✅</h3>
+      <p id="successMsg" class="text-gray-700 mb-4"></p>
+      <p id="thankyouNote" class="text-blue-800 font-semibold hidden"></p>
+      <button onclick="closeSuccess()" class="mt-6 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700">OK</button>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-blue-700 text-white text-center py-6 mt-16">
+    © 2025 HubNotes | Privacy Policy | Contact Us
+  </footer>
+
+  <script>
+    const notes = [
+      {id:1, exam:'UPSC', title:'UPSC GS Notes', desc:'Comprehensive notes for Prelims and Mains.', price:299, image:'images/ashoka-emblem.png'},
+      {id:2, exam:'NDA', title:'NDA Mathematics Notes', desc:'Topic-wise solved problems.', price:249, image:'images/nda-logo.png'},
+      {id:3, exam:'BPSC', title:'BPSC Mains Notes', desc:'Handwritten quality PDFs.', price:199, image:'images/bpsc-logo.jpeg'},
+      {id:4, exam:'IIT', title:'IIT JEE Notes', desc:'Conceptual and solved examples for JEE Mains & Advanced.', price:349, image:'images/iit-logo.png'}
+    ];
+
+    const notesScroll = document.getElementById('notesScroll');
+
+    function renderNotes(list) {
+      notesScroll.innerHTML = list.map(n => `
+        <div class="bg-white rounded-2xl shadow hover:shadow-2xl transition transform hover:scale-105 min-w-[250px] flex-shrink-0">
+          <img src="${n.image}" class="rounded-t-2xl w-full h-48 object-contain bg-gray-100 p-4">
+          <div class="p-4 text-center">
+            <h3 class="font-semibold text-blue-800 text-lg mb-1">${n.title}</h3>
+            <p class="text-sm text-gray-600 mb-2">${n.desc}</p>
+            <p class="text-yellow-600 font-semibold mb-3">₹${n.price}</p>
+            <button onclick="goToPurchase(${n.id})" class="bg-yellow-500 text-blue-900 px-3 py-1 rounded hover:bg-yellow-400 text-sm">Buy Now</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function showHome() {
+      document.getElementById('home').classList.remove('hidden');
+      document.getElementById('purchase').classList.add('hidden');
+    }
+
+    function showPurchase() {
+      document.getElementById('home').classList.add('hidden');
+      document.getElementById('purchase').classList.remove('hidden');
+    }
+
+    function goToPurchase(id) {
+      const n = notes.find(note => note.id === id);
+      document.getElementById('noteTitle').innerText = n.title;
+      document.getElementById('noteDesc').innerText = n.desc;
+      document.getElementById('notePrice').innerText = `₹${n.price}`;
+      document.getElementById('noteImage').src = n.image;
+      document.getElementById('userForm').dataset.noteId = n.id;
+      showPurchase();
+    }
+
+    async function handleCheckout(e) {
+      e.preventDefault();
+      const name = document.getElementById('name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const whatsapp = document.getElementById('whatsapp').value.trim();
+      const noteId = document.getElementById('userForm').dataset.noteId;
+
+      if(!name || !email || !whatsapp || !noteId) {
+        alert('Please complete the form and select a note.');
+        return;
+      }
+
+      const note = notes.find(n => n.id == noteId);
+      document.getElementById('checkoutStatus').classList.remove('hidden');
+      document.getElementById('buyBtn').disabled = true;
+
+      try {
+        const res = await fetch('/api/create-payment', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, whatsapp, amount: note.price * 100, currency: 'INR', noteId: note.id })
+        });
+        const data = await res.json();
+        if(!res.ok) throw new Error(data.message || 'Payment creation failed');
+
+        window.open(data.payment_url, '_blank');
+        document.getElementById('successModal').classList.remove('hidden');
+        document.getElementById('successModal').classList.add('flex');
+
+        document.getElementById('successTitle').innerText = 'Thank You ' + name + '! 🎉';
+        document.getElementById('successMsg').innerText = `Your payment for ${note.title} has been successfully initiated.`;
+        document.getElementById('thankyouNote').innerText = `Dear ${name}, your ${note.title} notes have been sent to WhatsApp number ${whatsapp}. Enjoy learning and good luck for your exam!`;
+        document.getElementById('thankyouNote').classList.remove('hidden');
+
+      } catch(err) {
+        alert('Error: ' + err.message);
+      } finally {
+        document.getElementById('checkoutStatus').classList.add('hidden');
+        document.getElementById('buyBtn').disabled = false;
+      }
+    }
+
+    renderNotes(notes);
+  </script>
+</body>
+</html>
